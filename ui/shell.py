@@ -370,12 +370,14 @@ class CustomAimpShell(QWidget):
         if os.path.isdir(td):
             for f in sorted(os.listdir(td)):
                 if f.endswith(".json"): sn = f[:-5]; ms.addAction(sn, lambda c=False, n=sn: self.load_skin(n))
+        self.lang_menu = m.addMenu("🌐 Мова / Language")
+        for _c, (_n, *_) in self.LANGS.items():
+            self.lang_menu.addAction(_n, lambda chk=False, c=_c: self.set_lang(c))
         m.addAction("⚙️ Налаштування...", lambda: SettingsDialog(self).exec())
         m.addAction("🧹 Очистити список", self.clear_tab); m.addAction("❌ Вихід", self.quit_app)
         self.btn_menu.setMenu(m)
         m.addSeparator()
-        m.addAction("🌐 Language: English", lambda: self.set_lang("EN"))
-        m.addAction("🌐 Мова: Українська", lambda: self.set_lang("UA"))
+
         m.addAction("👥 Про нас", self.show_about_us)
 
     def _pl_menu(self, pos):
@@ -623,16 +625,27 @@ class CustomAimpShell(QWidget):
         m, ok = QInputDialog.getInt(self, "Таймер сну", "Хвилин:", 15, 0, 240)
         if ok: self.sleep_ticks = int(m * 60 / 0.35)
 
-    def set_lang(self, lang):
-        self.lang = lang
-        is_en = (lang == "EN")
-        self.btn_menu.setText("☰ Menu" if is_en else "☰ Меню")
-        if hasattr(self, "ed_search"):
-            self.ed_search.setPlaceholderText("🔍 Search track..." if is_en else "🔍 Пошук треку...")
-        if hasattr(self, "btn_eq"):
-            self.btn_eq.setText("🎛 EQ" if is_en else "🎛 Еквалайзер")
-        if hasattr(self, "btn_rad"):
-            self.btn_rad.setText("📻 Radio" if is_en else "📻 Радіо")
+
+    LANGS = {
+        "UA": ("🇺🇦 Українська", "☰ Меню", "🔍 Пошук треку...", "🎛 Еквалайзер", "📻 Радіо", "➕ Додати", "📑 Списки", "🌐 Мова"),
+        "EN": ("🇬🇧 English", "☰ Menu", "🔍 Search track...", "🎛 Equalizer", "📻 Radio", "➕ Add", "📑 Playlists", "🌐 Language"),
+        "RO": ("🇷🇴 Română", "☰ Meniu", "🔍 Caută piesă...", "🎛 Egalizator", "📻 Radio", "➕ Adaugă", "📑 Liste", "🌐 Limbă"),
+        "PL": ("🇵🇱 Polski", "☰ Menu", "🔍 Szukaj utworu...", "🎛 Korektor", "📻 Radio", "➕ Dodaj", "📑 Listy", "🌐 Język"),
+        "DE": ("🇩🇪 Deutsch", "☰ Menü", "🔍 Titel suchen...", "🎛 Equalizer", "📻 Radio", "➕ Hinzufügen", "📑 Listen", "🌐 Sprache"),
+        "FR": ("🇫🇷 Français", "☰ Menu", "🔍 Rechercher...", "🎛 Égaliseur", "📻 Radio", "➕ Ajouter", "📑 Listes", "🌐 Langue"),
+        "ES": ("🇪🇸 Español", "☰ Menú", "🔍 Buscar pista...", "🎛 Ecualizador", "📻 Radio", "➕ Añadir", "📑 Listas", "🌐 Idioma"),
+    }
+
+    def set_lang(self, code):
+        self.lang = code
+        _, m_txt, s_txt, eq_txt, rad_txt, add_txt, pl_txt, l_lbl = self.LANGS.get(code, self.LANGS["UA"])
+        self.btn_menu.setText(m_txt)
+        if hasattr(self, "ed_search"): self.ed_search.setPlaceholderText(s_txt)
+        if hasattr(self, "btn_eq"): self.btn_eq.setText(eq_txt)
+        if hasattr(self, "btn_rad"): self.btn_rad.setText(rad_txt)
+        if hasattr(self, "btn_add"): self.btn_add.setText(add_txt)
+        if hasattr(self, "btn_pl"): self.btn_pl.setText(pl_txt)
+        if hasattr(self, "lang_menu"): self.lang_menu.setTitle(l_lbl)
 
     def show_about_us(self):
         msg = (
