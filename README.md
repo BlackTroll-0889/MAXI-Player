@@ -1,5 +1,8 @@
 # ⚡ MAXI Player — Black Troll AI Edition
 
+![MAXI Player Collage](preview_collage.png)
+
+
 **Версія:** `v1.0 Release`  
 **Дата релізу:** `23.12.2026`  
 **Редакція та розробка:** **Black Troll AI**
