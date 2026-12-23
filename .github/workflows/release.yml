@@ -1,0 +1,65 @@
+name: Build Multi-Distro Releases (Ubuntu, RedHat/Fedora)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-ubuntu-deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y python3-pip libmpv-dev libmpv2 ffmpeg dpkg-dev
+      - name: Build binary & .deb
+        run: |
+          pip install pyqt6 python-mpv pyinstaller
+          LIBMPV=$(find /usr/lib -name "libmpv.so*" | head -n 1)
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --add-data "themes:themes" --add-binary "$LIBMPV:." main.py
+          chmod +x build_packages.sh && ./build_packages.sh
+      - name: Upload Ubuntu/Debian artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ubuntu-Debian-Release
+          path: release_pkgs/*
+
+  build-fedora-redhat-rpm:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Fedora/RedHat deps
+        run: |
+          dnf install -y https://rpmfusion.org(rpm -E %fedora).noarch.rpm
+          dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg rpm-build tar findutils
+      - name: Build binary & .rpm
+        run: |
+          pip install python-mpv pyinstaller
+          LIBMPV=$(find /usr/lib64 -name "libmpv.so*" | head -n 1)
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --add-data "themes:themes" --add-binary "$LIBMPV:." main.py
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} release_pkgs
+          cp dist/MAXI-Player ~/rpmbuild/SOURCES/
+          cat << 'SPEC' > ~/rpmbuild/SPECS/maxi-player.spec
+          Name: maxi-player
+          Version: 1.0.0
+          Release: 1%{?dist}
+          Summary: MAXI Player — Black Troll AI Edition
+          License: GPLv3
+          %description
+          Native Linux Audio Player powered by libmpv & PyQt6.
+          %install
+          mkdir -p %{buildroot}/usr/bin
+          install -m 755 %{_sourcedir}/MAXI-Player %{buildroot}/usr/bin/maxi-player
+          %files
+          /usr/bin/maxi-player
+          SPEC
+          rpmbuild -bb ~/rpmbuild/SPECS/maxi-player.spec
+          cp ~/rpmbuild/RPMS/x86_64/*.rpm release_pkgs/
+      - name: Upload RedHat/Fedora RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedHat-Fedora-RPM
+          path: release_pkgs/*.rpm
