@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MAXI Player
+GenericName=Audio Player
+Comment=MAXI Player — Black Troll AI Edition (Native Linux Audio Player)
+Exec=maxi-player
+Icon=io.github.BlackTroll_0889.MAXIPlayer
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;audio;player;equalizer;radio;mp3;flac;

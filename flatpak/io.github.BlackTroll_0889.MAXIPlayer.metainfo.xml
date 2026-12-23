@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.BlackTroll_0889.MAXIPlayer</id>
+  <name>MAXI Player</name>
+  <summary>Native Linux Audio Player — Black Troll AI Edition</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.BlackTroll_0889">
+    <name>Black Troll AI</name>
+  </developer>
+  <description>
+    <p>
+      MAXI Player is a fast, stylish, and feature-rich native audio player for Linux
+      created by Black Troll AI.
+    </p>
+    <ul>
+      <li>10-band Graphic Equalizer with 20 presets and signature Subwoofer Extreme ("БАХ-БАХ") mode</li>
+      <li>40+ customizable skins (dark OLED, light, neon, studio)</li>
+      <li>Tabbed playlists, instant search, numbered playback queue, bookmarks, and lyrics</li>
+      <li>Built-in Internet Radio catalog and live stream recording</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.BlackTroll_0889.MAXIPlayer.desktop</launchable>
+  <url type="homepage">https://github.com</url>
+  <url type="bugtracker">https://github.com/issues</url>
+  <url type="donation">mailto:bastionsecc@proton.me</url>
+  <releases>
+    <release version="1.0" date="2026-12-23">
+      <description>
+        <p>Initial release v1.0 — Black Troll AI Edition.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1" />
+</component>
