@@ -374,6 +374,8 @@ class CustomAimpShell(QWidget):
         m.addAction("🧹 Очистити список", self.clear_tab); m.addAction("❌ Вихід", self.quit_app)
         self.btn_menu.setMenu(m)
         m.addSeparator()
+        m.addAction("🌐 Language: English", lambda: self.set_lang("EN"))
+        m.addAction("🌐 Мова: Українська", lambda: self.set_lang("UA"))
         m.addAction("👥 Про нас", self.show_about_us)
 
     def _pl_menu(self, pos):
@@ -620,6 +622,17 @@ class CustomAimpShell(QWidget):
     def set_sleep(self):
         m, ok = QInputDialog.getInt(self, "Таймер сну", "Хвилин:", 15, 0, 240)
         if ok: self.sleep_ticks = int(m * 60 / 0.35)
+
+    def set_lang(self, lang):
+        self.lang = lang
+        is_en = (lang == "EN")
+        self.btn_menu.setText("☰ Menu" if is_en else "☰ Меню")
+        if hasattr(self, "ed_search"):
+            self.ed_search.setPlaceholderText("🔍 Search track..." if is_en else "🔍 Пошук треку...")
+        if hasattr(self, "btn_eq"):
+            self.btn_eq.setText("🎛 EQ" if is_en else "🎛 Еквалайзер")
+        if hasattr(self, "btn_rad"):
+            self.btn_rad.setText("📻 Radio" if is_en else "📻 Радіо")
 
     def show_about_us(self):
         msg = (
