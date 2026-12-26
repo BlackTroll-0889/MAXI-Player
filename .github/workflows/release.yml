@@ -22,6 +22,12 @@ jobs:
           pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --collect-submodules ui --collect-submodules core --add-data "themes:themes" --add-data "radio_ukraine.m3u8:." --add-data "radio_world.m3u8:." --add-binary "$LIBMPV:." main.py
           pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
           chmod +x build_packages.sh && ./build_packages.sh
+      - name: Verify .deb metadata and contents
+        run: |
+          dpkg-deb --info release_pkgs/maxi-player_1.0.0_amd64.deb
+          dpkg-deb --contents release_pkgs/maxi-player_1.0.0_amd64.deb | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
+          sudo apt-get install -y ./release_pkgs/maxi-player_1.0.0_amd64.deb
+          which maxi-player
       - name: Upload Ubuntu/Debian artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -48,22 +54,41 @@ jobs:
           pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
           mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} release_pkgs
           cp dist/MAXI-Player ~/rpmbuild/SOURCES/
+          cp flatpak/io.github.BlackTroll_0889.MAXIPlayer.svg ~/rpmbuild/SOURCES/maxi-player.svg
+          cat << 'DESK' > ~/rpmbuild/SOURCES/maxi-player.desktop
+          [Desktop Entry]
+          Type=Application
+          Name=MAXI Player
+          Comment=MAXI Player — Black Troll AI Edition
+          Exec=/usr/bin/maxi-player
+          Icon=maxi-player
+          Terminal=false
+          Categories=AudioVideo;Audio;Player;
+          DESK
           cat << 'SPEC' > ~/rpmbuild/SPECS/maxi-player.spec
           Name: maxi-player
           Version: 1.0.0
           Release: 1%{?dist}
           Summary: MAXI Player — Black Troll AI Edition
           License: GPLv3
+          Requires: mpv-libs, ffmpeg, mesa-libGL, mesa-libEGL, libxkbcommon
           %description
           Native Linux Audio Player powered by libmpv & PyQt6.
           %install
-          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/scalable/apps
           install -m 755 %{_sourcedir}/MAXI-Player %{buildroot}/usr/bin/maxi-player
+          install -m 644 %{_sourcedir}/maxi-player.desktop %{buildroot}/usr/share/applications/maxi-player.desktop
+          install -m 644 %{_sourcedir}/maxi-player.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/maxi-player.svg
           %files
           /usr/bin/maxi-player
+          /usr/share/applications/maxi-player.desktop
+          /usr/share/icons/hicolor/scalable/apps/maxi-player.svg
           SPEC
           rpmbuild -bb ~/rpmbuild/SPECS/maxi-player.spec
           cp ~/rpmbuild/RPMS/x86_64/*.rpm release_pkgs/
+          rpm -qlp release_pkgs/*.rpm | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
+          dnf install -y release_pkgs/*.rpm
+          which maxi-player
       - name: Upload RedHat/Fedora RPM
         uses: actions/upload-artifact@v4
         with:
