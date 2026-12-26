@@ -30,7 +30,7 @@ jobs:
           dpkg-deb --info release_pkgs/maxi-player_1.0.0_amd64.deb
           dpkg-deb --contents release_pkgs/maxi-player_1.0.0_amd64.deb | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
           sudo apt-get install -y ./release_pkgs/maxi-player_1.0.0_amd64.deb
-          which maxi-player
+          command -v maxi-player
       - name: Upload Ubuntu/Debian artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -91,7 +91,7 @@ jobs:
           cp ~/rpmbuild/RPMS/x86_64/*.rpm release_pkgs/
           rpm -qlp release_pkgs/*.rpm | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
           dnf install -y release_pkgs/*.rpm
-          which maxi-player
+          command -v maxi-player
       - name: Upload RedHat/Fedora RPM
         uses: actions/upload-artifact@v4
         with:
