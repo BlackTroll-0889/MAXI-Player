@@ -17,7 +17,10 @@ jobs:
         run: |
           pip install pyqt6 python-mpv pyinstaller
           LIBMPV=$(find /usr/lib -name "libmpv.so*" | head -n 1)
-          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --add-data "themes:themes" --add-binary "$LIBMPV:." main.py
+          test -n "$LIBMPV" || { echo "ERROR: libmpv.so not found"; exit 1; }
+          python3 -c "import PyQt6, mpv, core, ui.shell; print('Imports OK')"
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --collect-submodules ui --collect-submodules core --add-data "themes:themes" --add-data "radio_ukraine.m3u8:." --add-data "radio_world.m3u8:." --add-binary "$LIBMPV:." main.py
+          pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
           chmod +x build_packages.sh && ./build_packages.sh
       - name: Upload Ubuntu/Debian artifacts
         uses: actions/upload-artifact@v4
@@ -33,13 +36,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Fedora/RedHat deps
         run: |
-          dnf install -y https://rpmfusion.org(rpm -E %fedora).noarch.rpm
+          dnf install -y "https://rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" "https://rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
           dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg rpm-build tar findutils
       - name: Build binary & .rpm
         run: |
           pip install python-mpv pyinstaller
           LIBMPV=$(find /usr/lib64 -name "libmpv.so*" | head -n 1)
-          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --add-data "themes:themes" --add-binary "$LIBMPV:." main.py
+          test -n "$LIBMPV" || { echo "ERROR: libmpv.so not found"; exit 1; }
+          python3 -c "import PyQt6, mpv, core, ui.shell; print('Imports OK')"
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --collect-submodules ui --collect-submodules core --add-data "themes:themes" --add-data "radio_ukraine.m3u8:." --add-data "radio_world.m3u8:." --add-binary "$LIBMPV:." main.py
+          pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
           mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} release_pkgs
           cp dist/MAXI-Player ~/rpmbuild/SOURCES/
           cat << 'SPEC' > ~/rpmbuild/SPECS/maxi-player.spec

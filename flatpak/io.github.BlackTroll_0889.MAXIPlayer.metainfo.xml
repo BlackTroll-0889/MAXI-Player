@@ -5,7 +5,7 @@
   <summary>Native Linux Audio Player — Black Troll AI Edition</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <developer id="io.github.BlackTroll_0889">
+  <developer id="io.github.blacktroll_0889">
     <name>Black Troll AI</name>
   </developer>
   <description>
@@ -21,9 +21,9 @@
     </ul>
   </description>
   <launchable type="desktop-id">io.github.BlackTroll_0889.MAXIPlayer.desktop</launchable>
-  <url type="homepage">https://github.com</url>
-  <url type="bugtracker">https://github.com/issues</url>
-  <url type="donation">mailto:bastionsecc@proton.me</url>
+  <url type="homepage">https://github.com/BlackTroll-0889/MAXI-Player</url>
+  <url type="bugtracker">https://github.com/BlackTroll-0889/MAXI-Player/issues</url>
+  <url type="donation">https://github.com/BlackTroll-0889/MAXI-Player</url>
   <releases>
     <release version="1.0" date="2026-12-23">
       <description>
