@@ -1,0 +1,16 @@
+pkgname=maxi-player
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="MAXI Player — Black Troll AI Edition (Native Linux Audio Player)"
+arch=('any')
+license=('GPL-3.0-or-later')
+depends=('python' 'python-pyqt6' 'python-mpv' 'mpv' 'ffmpeg')
+package() {
+    cd "${startdir}/../.."
+    install -dm755 "${pkgdir}/usr/share/maxi-player" "${pkgdir}/usr/bin" "${pkgdir}/usr/share/applications" "${pkgdir}/usr/share/icons/hicolor/scalable/apps"
+    cp -r core themes ui main.py radio_ukraine.m3u8 radio_world.m3u8 "${pkgdir}/usr/share/maxi-player/" 2>/dev/null || true
+    install -Dm644 flatpak/io.github.BlackTroll_0889.MAXIPlayer.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/maxi-player.svg"
+    printf '#!/bin/sh\nexec python3 /usr/share/maxi-player/main.py "$@"\n' > "${pkgdir}/usr/bin/maxi-player"
+    chmod 755 "${pkgdir}/usr/bin/maxi-player"
+    printf '[Desktop Entry]\nType=Application\nName=MAXI Player\nComment=MAXI Player — Black Troll AI Edition\nExec=/usr/bin/maxi-player\nIcon=maxi-player\nTerminal=false\nCategories=AudioVideo;Audio;Player;\n' > "${pkgdir}/usr/share/applications/maxi-player.desktop"
+}
