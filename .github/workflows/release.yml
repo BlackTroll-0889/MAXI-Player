@@ -117,8 +117,26 @@ jobs:
           name: Arch-Linux-Package
           path: release_pkgs/*.pkg.tar.zst
 
+  build-flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.8
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: maxi-player-1.0.0-x86_64.flatpak
+          manifest-path: flatpak/io.github.BlackTroll_0889.MAXIPlayer.yml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flatpak-Bundle
+          path: maxi-player-1.0.0-x86_64.flatpak
+
   publish-github-release:
-    needs: [build-ubuntu-deb, build-fedora-redhat-rpm, build-arch-pkg]
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-ubuntu-deb, build-fedora-redhat-rpm, build-arch-pkg, build-flatpak]
     runs-on: ubuntu-latest
     steps:
       - name: Download all built packages
@@ -129,7 +147,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: MAXI Player Linux ${{ github.ref_name }} (DEB, RPM, Arch, Portable)
+          name: MAXI Player Linux ${{ github.ref_name }} (DEB, RPM, Arch, Flatpak, Portable)
           generate_release_notes: true
           files: all_releases/*
 
