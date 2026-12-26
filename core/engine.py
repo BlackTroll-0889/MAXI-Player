@@ -9,6 +9,7 @@ class MpvCore:
     def __init__(self):
         locale.setlocale(locale.LC_NUMERIC, 'C')
         self.player = mpv.MPV(vid="no", idle="yes", volume=80, input_default_bindings=False)
+        self.player["stream-lavf-o"] = "reconnect=1,reconnect_streamed=1,reconnect_at_eof=1,reconnect_delay_max=5"
 
     def cmd(self, raw):
         parts = raw.strip().split(" ", 1)
