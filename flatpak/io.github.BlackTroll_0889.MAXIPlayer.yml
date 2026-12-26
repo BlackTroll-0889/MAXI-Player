@@ -1,6 +1,6 @@
 app-id: io.github.BlackTroll_0889.MAXIPlayer
 runtime: org.kde.Platform
-runtime-version: '6.8'
+runtime-version: '6.12'
 sdk: org.kde.Sdk
 command: maxi-player
 finish-args:
@@ -10,14 +10,33 @@ finish-args:
   - --socket=wayland
   - --socket=pulseaudio
   - --device=dri
-  - --filesystem=home
+  - --filesystem=xdg-music
+  - --filesystem=xdg-videos
 modules:
+  - name: python3-deps
+    buildsystem: simple
+    build-commands:
+      - pip3 install --verbose --exists-action=i --no-index --find-links="file://${PWD}" --prefix=${FLATPAK_DEST} --no-build-isolation PyQt6 python-mpv
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/0c/4c/5c0afc82bec7248449da21771dbb02e34c91b513cb8744521cc7f4ac4c44/pyqt6-6.12.2-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: aa4248c59ce457e597cc78efcbd2c16eafa072c875c865acda21de590548a03a
+      - type: file
+        url: https://files.pythonhosted.org/packages/f7/eb/4540b5d63a68629b62acb02c4163becdd8d41dca6784fa0fc7feffec6ca5/pyqt6_qt6-6.12.1-py3-none-manylinux_2_34_x86_64.whl
+        sha256: 33208952342131e0477a461e31c654b679fa71b2b32af96422587ed0ea3e47ca
+      - type: file
+        url: https://files.pythonhosted.org/packages/fa/18/ff0d14566c7930e21fdd45b652a2a632877640b1beb9652057b362a02e9a/pyqt6_sip-13.13.2-cp314-cp314-manylinux1_x86_64.manylinux_2_5_x86_64.whl
+        sha256: f5b0235589a126f51d2f40f7b33daaebd9c13ca748475c69c5d105c4e9ea2bae
+      - type: file
+        url: https://files.pythonhosted.org/packages/22/f3/4c632eaacebfc62ab9414586137aecf6c0ea2a1e99708cf5a4c0dec13ae0/python_mpv-1.0.8-py3-none-any.whl
+        sha256: b5296403e990fb7348df4ca2211937a030f524bf638657bda7e45a00bc2df0cd
   - name: maxi-player
     buildsystem: simple
     build-commands:
-      - install -dm755 /app/share/maxi-player /app/bin /app/share/icons/hicolor/scalable/apps /app/share/applications
+      - install -dm755 /app/share/maxi-player /app/bin /app/share/icons/hicolor/scalable/apps /app/share/applications /app/share/metainfo
       - cp -r . /app/share/maxi-player/
       - install -Dm644 flatpak/io.github.BlackTroll_0889.MAXIPlayer.svg /app/share/icons/hicolor/scalable/apps/io.github.BlackTroll_0889.MAXIPlayer.svg
+      - install -Dm644 flatpak/io.github.BlackTroll_0889.MAXIPlayer.metainfo.xml /app/share/metainfo/io.github.BlackTroll_0889.MAXIPlayer.metainfo.xml
       - printf '#!/bin/sh\nexec python3 /app/share/maxi-player/main.py "$@"\n' > /app/bin/maxi-player
       - chmod +x /app/bin/maxi-player
       - |
@@ -25,7 +44,7 @@ modules:
         [Desktop Entry]
         Type=Application
         Name=MAXI Player
-        Comment=MAXI Player — Black Troll AI Edition
+        Comment=MAXI Player — Native Linux Audio Player with 10-band EQ
         Exec=maxi-player
         Icon=io.github.BlackTroll_0889.MAXIPlayer
         Terminal=false
