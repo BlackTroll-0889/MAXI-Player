@@ -12,10 +12,6 @@ finish-args:
   - --device=dri
   - --filesystem=home
 modules:
-  - name: python3-mpv
-    buildsystem: simple
-    build-commands:
-      - pip3 install --prefix=${FLATPAK_DEST} python-mpv
   - name: maxi-player
     buildsystem: simple
     build-commands:

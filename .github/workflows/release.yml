@@ -119,16 +119,18 @@ jobs:
 
   build-flatpak:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.8
-      options: --privileged
     steps:
       - uses: actions/checkout@v4
+      - name: Install Flatpak & SDK 6.8
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder elfutils
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org
+          flatpak install --user -y flathub org.kde.Platform//6.8 org.kde.Sdk//6.8
       - name: Build Flatpak bundle
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          bundle: maxi-player-1.0.0-x86_64.flatpak
-          manifest-path: flatpak/io.github.BlackTroll_0889.MAXIPlayer.yml
+        run: |
+          flatpak-builder --user --force-clean --repo=flatpak_repo flatpak_build flatpak/io.github.BlackTroll_0889.MAXIPlayer.yml
+          flatpak build-bundle flatpak_repo maxi-player-1.0.0-x86_64.flatpak io.github.BlackTroll_0889.MAXIPlayer
       - uses: actions/upload-artifact@v4
         with:
           name: Flatpak-Bundle
