@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QWidget
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QPainter, QColor, QLinearGradient
 
+
 class SpectrumWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -18,6 +19,7 @@ class SpectrumWidget(QWidget):
         self.active = False
         self.accent = QColor("#ff8800")
 
+        self._lock = threading.Lock()
         self._running = True
         self._thread = threading.Thread(target=self._audio_loop, daemon=True)
         self._thread.start()
@@ -31,31 +33,40 @@ class SpectrumWidget(QWidget):
 
     def _get_default_monitor(self):
         try:
+            sink = subprocess.check_output(
+                ["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL
+            ).strip()
+            if sink:
+                return f"{sink}.monitor"
+        except Exception:
+            pass
+
+        try:
             out = subprocess.check_output(
                 ["pactl", "list", "short", "sources"], text=True, stderr=subprocess.DEVNULL
             )
+            fallback = None
             for line in out.splitlines():
                 parts = line.split()
                 if len(parts) >= 2 and ".monitor" in parts[1]:
-                    return parts[1]
+                    if "RUNNING" in line:
+                        return parts[1]
+                    if fallback is None:
+                        fallback = parts[1]
+            if fallback:
+                return fallback
         except Exception:
             pass
-        return "alsa_output.pci-0000_00_14.2.analog-stereo.monitor"
+        return "@DEFAULT_MONITOR@"
 
     def _audio_loop(self):
         rate = 48000
-        n_samples = 512
+        n_samples = 1024
         bytes_per_read = n_samples * 2
 
-        # Попередній розрахунок коефіцієнтів Герцеля для 44 логарифмічних частот (55 Гц -> 14000 Гц)
         freqs = [55.0 * ((14000.0 / 55.0) ** (i / (self.num_bars - 1))) for i in range(self.num_bars)]
-        coeffs = []
-        for f in freqs:
-            k = int(0.5 + (n_samples * f) / rate)
-            omega = (2.0 * math.pi * k) / n_samples
-            coeffs.append(2.0 * math.cos(omega))
+        coeffs = [2.0 * math.cos((2.0 * math.pi * f) / rate) for f in freqs]
 
-        # Вікно Хеннінга для чистого спектру без шумів
         window = [0.5 * (1.0 - math.cos((2.0 * math.pi * i) / (n_samples - 1))) for i in range(n_samples)]
         agc_max = 0.25
 
@@ -69,7 +80,7 @@ class SpectrumWidget(QWidget):
                         "--format=s16le",
                         f"--rate={rate}",
                         "--channels=1",
-                        "--latency-msec=15",
+                        "--latency-msec=20",
                         "--device", monitor
                     ],
                     stdout=subprocess.PIPE,
@@ -80,14 +91,19 @@ class SpectrumWidget(QWidget):
                     if not raw or len(raw) < bytes_per_read:
                         break
 
+                    if not self.active:
+                        with self._lock:
+                            self.targets = [2.0] * self.num_bars
+                        continue
+
                     arr = array.array("h")
                     arr.frombytes(raw)
                     samples = [s / 32768.0 for s in arr]
 
-                    # Перевірка реальної тиші (RMS)
                     rms = math.sqrt(sum(s * s for s in samples) / n_samples)
                     if rms < 0.0003:
-                        self.targets = [2.0] * self.num_bars
+                        with self._lock:
+                            self.targets = [2.0] * self.num_bars
                         continue
 
                     win_samples = [samples[i] * window[i] for i in range(n_samples)]
@@ -100,26 +116,27 @@ class SpectrumWidget(QWidget):
                             q2 = q1
                             q1 = q0
                         mag = math.sqrt(max(0.0, q1 * q1 + q2 * q2 - q1 * q2 * coeff))
-                        # Підсилення високих частот для живого вигляду
-                        curve = 1.25 if i < 8 else (1.0 + (i / self.num_bars) * 2.4)
+                        curve = 1.15 if i < 8 else (1.0 + (i / self.num_bars) * 2.2)
                         raw_mags.append(mag * curve)
 
                     frame_peak = max(raw_mags) if raw_mags else 0.25
                     if frame_peak > agc_max:
                         agc_max = frame_peak
                     else:
-                        agc_max = max(0.08, agc_max * 0.98 + frame_peak * 0.02)
+                        agc_max = max(0.08, agc_max * 0.985 + frame_peak * 0.015)
 
                     max_h = float(self.height() - 4)
                     new_targets = []
                     for m in raw_mags:
-                        norm = min(1.0, m / (agc_max * 0.8))
+                        norm = min(1.0, m / (agc_max * 0.85))
                         h = 2.0 + (norm ** 0.65) * (max_h - 2.0)
                         new_targets.append(h)
 
-                    self.targets = new_targets
+                    with self._lock:
+                        self.targets = new_targets
             except Exception:
-                self.targets = [2.0] * self.num_bars
+                with self._lock:
+                    self.targets = [2.0] * self.num_bars
             finally:
                 if proc and proc.poll() is None:
                     proc.terminate()
@@ -127,12 +144,15 @@ class SpectrumWidget(QWidget):
                 threading.Event().wait(0.5)
 
     def _step(self):
+        with self._lock:
+            current_targets = list(self.targets)
+
         for i in range(self.num_bars):
-            target = self.targets[i]
+            target = current_targets[i] if self.active else 2.0
             if target > self.bars[i]:
-                self.bars[i] = self.bars[i] * 0.18 + target * 0.82
+                self.bars[i] = self.bars[i] * 0.22 + target * 0.78
             else:
-                self.bars[i] = self.bars[i] * 0.65 + target * 0.35
+                self.bars[i] = self.bars[i] * 0.68 + target * 0.32
 
             if self.bars[i] >= self.peaks[i]:
                 self.peaks[i] = self.bars[i]
