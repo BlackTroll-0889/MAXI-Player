@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-ubuntu-deb:
     runs-on: ubuntu-latest
@@ -94,3 +97,19 @@ jobs:
         with:
           name: RedHat-Fedora-RPM
           path: release_pkgs/*.rpm
+
+  publish-github-release:
+    needs: [build-ubuntu-deb, build-fedora-redhat-rpm]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built packages
+        uses: actions/download-artifact@v4
+        with:
+          path: all_releases
+          merge-multiple: true
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MAXI Player Linux ${{ github.ref_name }} (DEB, RPM, Portable)
+          generate_release_notes: true
+          files: all_releases/*
