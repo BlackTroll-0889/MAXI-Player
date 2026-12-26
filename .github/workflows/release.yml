@@ -135,9 +135,7 @@ jobs:
 
   publish-aur:
     needs: [publish-github-release]
-    if: startsWith(github.ref, 'refs/tags/v') && env.HAS_AUR_KEY == 'true'
-    env:
-      HAS_AUR_KEY: ${{ secrets.AUR_SSH_KEY != '' }}
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     container:
       image: archlinux:latest
@@ -146,7 +144,12 @@ jobs:
       - name: Publish updated PKGBUILD to AUR
         env:
           AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          RAW_TAG: ${{ github.ref_name }}
         run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "AUR_SSH_KEY is not set, skipping AUR update."
+            exit 0
+          fi
           pacman -Syu --noconfirm base-devel git openssh pacman-contrib
           useradd -m builder
           mkdir -p /home/builder/.ssh
@@ -154,7 +157,7 @@ jobs:
           chmod 700 /home/builder/.ssh && chmod 600 /home/builder/.ssh/id_ed25519
           ssh-keyscan -H aur.archlinux.org >> /home/builder/.ssh/known_hosts 2>/dev/null
           chown -R builder:builder /home/builder/.ssh .
-          VER="${{ github.ref_name#v }}"
+          VER=$(echo "$RAW_TAG" | sed 's/^v//')
           su builder -c "
             git config --global user.name 'Black Troll AI'
             git config --global user.email 'bastionsecc@proton.me'
