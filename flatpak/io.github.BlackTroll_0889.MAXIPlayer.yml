@@ -1,0 +1,40 @@
+app-id: io.github.BlackTroll_0889.MAXIPlayer
+runtime: org.kde.Platform
+runtime-version: '6.8'
+sdk: org.kde.Sdk
+command: maxi-player
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: python3-mpv
+    buildsystem: simple
+    build-commands:
+      - pip3 install --prefix=${FLATPAK_DEST} python-mpv
+  - name: maxi-player
+    buildsystem: simple
+    build-commands:
+      - install -dm755 /app/share/maxi-player /app/bin /app/share/icons/hicolor/scalable/apps /app/share/applications
+      - cp -r . /app/share/maxi-player/
+      - install -Dm644 flatpak/io.github.BlackTroll_0889.MAXIPlayer.svg /app/share/icons/hicolor/scalable/apps/io.github.BlackTroll_0889.MAXIPlayer.svg
+      - printf '#!/bin/sh\nexec python3 /app/share/maxi-player/main.py "$@"\n' > /app/bin/maxi-player
+      - chmod +x /app/bin/maxi-player
+      - |
+        cat << 'DESK' > /app/share/applications/io.github.BlackTroll_0889.MAXIPlayer.desktop
+        [Desktop Entry]
+        Type=Application
+        Name=MAXI Player
+        Comment=MAXI Player — Black Troll AI Edition
+        Exec=maxi-player
+        Icon=io.github.BlackTroll_0889.MAXIPlayer
+        Terminal=false
+        Categories=AudioVideo;Audio;Player;
+        DESK
+    sources:
+      - type: dir
+        path: ..
