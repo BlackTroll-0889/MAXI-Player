@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-ubuntu-deb:
     runs-on: ubuntu-latest
@@ -17,8 +20,17 @@ jobs:
         run: |
           pip install pyqt6 python-mpv pyinstaller
           LIBMPV=$(find /usr/lib -name "libmpv.so*" | head -n 1)
-          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --add-data "themes:themes" --add-binary "$LIBMPV:." main.py
+          test -n "$LIBMPV" || { echo "ERROR: libmpv.so not found"; exit 1; }
+          python3 -c "import PyQt6, mpv, core, ui.shell; print('Imports OK')"
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --collect-submodules ui --collect-submodules core --add-data "themes:themes" --add-data "radio_ukraine.m3u8:." --add-data "radio_world.m3u8:." --add-binary "$LIBMPV:." main.py
+          pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
           chmod +x build_packages.sh && ./build_packages.sh
+      - name: Verify .deb metadata and contents
+        run: |
+          dpkg-deb --info release_pkgs/maxi-player_1.0.0_amd64.deb
+          dpkg-deb --contents release_pkgs/maxi-player_1.0.0_amd64.deb | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
+          sudo apt-get install -y ./release_pkgs/maxi-player_1.0.0_amd64.deb
+          command -v maxi-player
       - name: Upload Ubuntu/Debian artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -28,38 +40,155 @@ jobs:
   build-fedora-redhat-rpm:
     runs-on: ubuntu-latest
     container:
-      image: fedora:latest
+      image: fedora:41
     steps:
       - uses: actions/checkout@v4
       - name: Install Fedora/RedHat deps
         run: |
-          dnf install -y https://rpmfusion.org(rpm -E %fedora).noarch.rpm
+          dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-41.noarch.rpm" "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-41.noarch.rpm"
           dnf install -y python3 python3-pip python3-pyqt6 mpv-libs ffmpeg rpm-build tar findutils
       - name: Build binary & .rpm
         run: |
           pip install python-mpv pyinstaller
           LIBMPV=$(find /usr/lib64 -name "libmpv.so*" | head -n 1)
-          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --add-data "themes:themes" --add-binary "$LIBMPV:." main.py
+          test -n "$LIBMPV" || { echo "ERROR: libmpv.so not found"; exit 1; }
+          python3 -c "import PyQt6, mpv, core, ui.shell; print('Imports OK')"
+          pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --collect-submodules ui --collect-submodules core --add-data "themes:themes" --add-data "radio_ukraine.m3u8:." --add-data "radio_world.m3u8:." --add-binary "$LIBMPV:." main.py
+          pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
           mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} release_pkgs
           cp dist/MAXI-Player ~/rpmbuild/SOURCES/
+          cp flatpak/io.github.BlackTroll_0889.MAXIPlayer.svg ~/rpmbuild/SOURCES/maxi-player.svg
+          cat << 'DESK' > ~/rpmbuild/SOURCES/maxi-player.desktop
+          [Desktop Entry]
+          Type=Application
+          Name=MAXI Player
+          Comment=MAXI Player — Black Troll AI Edition
+          Exec=/usr/bin/maxi-player
+          Icon=maxi-player
+          Terminal=false
+          Categories=AudioVideo;Audio;Player;
+          DESK
           cat << 'SPEC' > ~/rpmbuild/SPECS/maxi-player.spec
           Name: maxi-player
           Version: 1.0.0
           Release: 1%{?dist}
           Summary: MAXI Player — Black Troll AI Edition
           License: GPLv3
+          Requires: mpv-libs, ffmpeg, mesa-libGL, mesa-libEGL, libxkbcommon
           %description
           Native Linux Audio Player powered by libmpv & PyQt6.
           %install
-          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/scalable/apps
           install -m 755 %{_sourcedir}/MAXI-Player %{buildroot}/usr/bin/maxi-player
+          install -m 644 %{_sourcedir}/maxi-player.desktop %{buildroot}/usr/share/applications/maxi-player.desktop
+          install -m 644 %{_sourcedir}/maxi-player.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/maxi-player.svg
           %files
           /usr/bin/maxi-player
+          /usr/share/applications/maxi-player.desktop
+          /usr/share/icons/hicolor/scalable/apps/maxi-player.svg
           SPEC
           rpmbuild -bb ~/rpmbuild/SPECS/maxi-player.spec
           cp ~/rpmbuild/RPMS/x86_64/*.rpm release_pkgs/
+          rpm -qlp release_pkgs/*.rpm | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
+          dnf install -y release_pkgs/*.rpm
+          command -v maxi-player
       - name: Upload RedHat/Fedora RPM
         uses: actions/upload-artifact@v4
         with:
           name: RedHat-Fedora-RPM
           path: release_pkgs/*.rpm
+
+  build-arch-pkg:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Arch .pkg.tar.zst
+        run: |
+          pacman -Syu --noconfirm base-devel zstd
+          useradd -m builder
+          chown -R builder:builder .
+          su builder -c "cd packaging/arch && makepkg -p PKGBUILD.ci -f -d"
+          mkdir -p release_pkgs
+          cp packaging/arch/*.pkg.tar.zst release_pkgs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arch-Linux-Package
+          path: release_pkgs/*.pkg.tar.zst
+
+  build-flatpak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flatpak & SDK 6.8
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder elfutils
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.kde.Platform//6.12 org.kde.Sdk//6.12
+      - name: Build Flatpak bundle
+        run: |
+          flatpak-builder --user --force-clean --repo=flatpak_repo flatpak_build flatpak/io.github.BlackTroll_0889.MAXIPlayer.yml
+          flatpak build-bundle flatpak_repo maxi-player-1.0.0-x86_64.flatpak io.github.BlackTroll_0889.MAXIPlayer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flatpak-Bundle
+          path: maxi-player-1.0.0-x86_64.flatpak
+
+  publish-github-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-ubuntu-deb, build-fedora-redhat-rpm, build-arch-pkg, build-flatpak]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built packages
+        uses: actions/download-artifact@v4
+        with:
+          path: all_releases
+          merge-multiple: true
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MAXI Player Linux ${{ github.ref_name }} (DEB, RPM, Arch, Flatpak, Portable)
+          generate_release_notes: true
+          files: all_releases/*
+
+  publish-aur:
+    needs: [publish-github-release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish updated PKGBUILD to AUR
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          RAW_TAG: ${{ github.ref_name }}
+        run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "AUR_SSH_KEY is not set, skipping AUR update."
+            exit 0
+          fi
+          pacman -Syu --noconfirm base-devel git openssh pacman-contrib
+          useradd -m builder
+          mkdir -p /home/builder/.ssh
+          echo "$AUR_SSH_KEY" > /home/builder/.ssh/id_ed25519
+          chmod 700 /home/builder/.ssh && chmod 600 /home/builder/.ssh/id_ed25519
+          ssh-keyscan -H aur.archlinux.org >> /home/builder/.ssh/known_hosts 2>/dev/null
+          chown -R builder:builder /home/builder/.ssh .
+          VER=$(echo "$RAW_TAG" | sed 's/^v//')
+          su builder -c "
+            git config --global user.name 'Black Troll AI'
+            git config --global user.email 'bastionsecc@proton.me'
+            git clone ssh://aur@aur.archlinux.org/maxi-player.git /tmp/aur_repo
+            cp packaging/arch/PKGBUILD /tmp/aur_repo/PKGBUILD
+            cd /tmp/aur_repo
+            sed -i \"s/^pkgver=.*/pkgver=$VER/\" PKGBUILD
+            sed -i 's/^pkgrel=.*/pkgrel=1/' PKGBUILD
+            updpkgsums
+            makepkg --printsrcinfo > .SRCINFO
+            git add PKGBUILD .SRCINFO
+            git commit -m 'Update maxi-player to v$VER' || exit 0
+            git push
+          "
