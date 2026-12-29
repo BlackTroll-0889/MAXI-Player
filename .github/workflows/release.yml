@@ -27,9 +27,9 @@ jobs:
           chmod +x build_packages.sh && ./build_packages.sh
       - name: Verify .deb metadata and contents
         run: |
-          dpkg-deb --info release_pkgs/maxi-player_1.0.0_amd64.deb
-          dpkg-deb --contents release_pkgs/maxi-player_1.0.0_amd64.deb | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
-          sudo apt-get install -y ./release_pkgs/maxi-player_1.0.0_amd64.deb
+          dpkg-deb --info release_pkgs/maxi-player_2.0.0_amd64.deb
+          dpkg-deb --contents release_pkgs/maxi-player_2.0.0_amd64.deb | grep -E "usr/bin/maxi-player|maxi-player.desktop|maxi-player.svg"
+          sudo apt-get install -y ./release_pkgs/maxi-player_2.0.0_amd64.deb
           command -v maxi-player
       - name: Upload Ubuntu/Debian artifacts
         uses: actions/upload-artifact@v4
@@ -70,7 +70,7 @@ jobs:
           DESK
           cat << 'SPEC' > ~/rpmbuild/SPECS/maxi-player.spec
           Name: maxi-player
-          Version: 1.0.0
+          Version: 2.0.0
           Release: 1%{?dist}
           Summary: MAXI Player — Black Troll AI Edition
           License: GPLv3
@@ -130,11 +130,11 @@ jobs:
       - name: Build Flatpak bundle
         run: |
           flatpak-builder --user --force-clean --repo=flatpak_repo flatpak_build flatpak/io.github.BlackTroll_0889.MAXIPlayer.yml
-          flatpak build-bundle flatpak_repo maxi-player-1.0.0-x86_64.flatpak io.github.BlackTroll_0889.MAXIPlayer
+          flatpak build-bundle flatpak_repo maxi-player-2.0.0-x86_64.flatpak io.github.BlackTroll_0889.MAXIPlayer
       - uses: actions/upload-artifact@v4
         with:
           name: Flatpak-Bundle
-          path: maxi-player-1.0.0-x86_64.flatpak
+          path: maxi-player-2.0.0-x86_64.flatpak
 
   publish-github-release:
     if: startsWith(github.ref, 'refs/tags/v')
