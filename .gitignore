@@ -7,3 +7,6 @@ backup_*/
 *.tar.gz
 *.zip
 *.bak
+
+themes/backgrounds/
+themes/custom_*.json
