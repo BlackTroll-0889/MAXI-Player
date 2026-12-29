@@ -17,6 +17,7 @@ class SpectrumWidget(QWidget):
         self.peak_hold = [0] * self.num_bars
         self.targets = [2.0] * self.num_bars
         self.active = False
+        self.dancer = None
         self.accent = QColor("#ff8800")
 
         self._lock = threading.Lock()
@@ -162,6 +163,12 @@ class SpectrumWidget(QWidget):
                     self.peak_hold[i] -= 1
                 else:
                     self.peaks[i] = max(2.0, self.peaks[i] - 0.9)
+        if self.dancer is not None and self.active:
+            mh = max(1.0, float(self.height() - 4))
+            b = sum(self.bars[:5]) / (5.0 * mh)
+            m = sum(self.bars[8:22]) / (14.0 * mh)
+            h = sum(self.bars[26:]) / (18.0 * mh)
+            self.dancer.feed_audio(b, m, h)
         self.update()
 
     def paintEvent(self, e):

@@ -3,7 +3,7 @@ set -e
 
 WG_CONF="/etc/wireguard/wg0.conf"
 NS="vpn_ns"
-APP_DIR="/home/boy/my-aimp"
+APP_DIR="/home/boy/maxi-player"
 ENV_FILE="/home/boy/.cache/maxi_player_user_env.sh"
 
 cleanup() {
