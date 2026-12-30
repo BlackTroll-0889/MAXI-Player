@@ -16,7 +16,7 @@ chmod 755 "$DEB_DIR/usr/bin/maxi-player"
 
 cat << 'CTRL' > "$DEB_DIR/DEBIAN/control"
 Package: maxi-player
-Version: 2.0.1
+Version: 2.0.3
 Section: sound
 Priority: optional
 Architecture: amd64
@@ -40,8 +40,8 @@ Categories=AudioVideo;Audio;Player;
 DESK
 
 if command -v dpkg-deb >/dev/null 2>&1; then
-    dpkg-deb --root-owner-group --build "$DEB_DIR" "release_pkgs/maxi-player_2.0.1_amd64.deb"
-    echo "✅ Створено: release_pkgs/maxi-player_2.0.1_amd64.deb"
+    dpkg-deb --root-owner-group --build "$DEB_DIR" "release_pkgs/maxi-player_2.0.3_amd64.deb"
+    echo "✅ Створено: release_pkgs/maxi-player_2.0.3_amd64.deb"
 fi
 
 TAR_DIR="build/MAXI-Player-Linux-x86_64"
