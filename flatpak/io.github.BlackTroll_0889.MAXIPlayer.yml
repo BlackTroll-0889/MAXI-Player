@@ -55,4 +55,4 @@ modules:
       - type: git
         url: https://github.com
         tag: v2.0.5
-        commit: ad5ef410315544abd04257d3957e8500c401d3a5
+        commit: 2115485e8e7e4cf3550c96d02e9590ecaa900b77
