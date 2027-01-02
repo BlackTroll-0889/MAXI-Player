@@ -55,7 +55,7 @@ jobs:
           python3 -c "import PyQt6, mpv, core, ui.shell; print('Imports OK')"
           pyinstaller --onefile --windowed --exclude-module numpy --name "MAXI-Player" --collect-submodules ui --collect-submodules core --add-data "themes:themes" --add-data "radio_ukraine.m3u8:." --add-data "radio_world.m3u8:." --add-binary "$LIBMPV:." main.py
           pyi-archive_viewer -l dist/MAXI-Player | grep -E "ui\.shell|libmpv"
-          PKG_VER="${GITHUB_REF_NAME#v}"; [[ "$PKG_VER" =~ ^[0-9]+\.[0-9]+ ]] || PKG_VER="2.0.4"
+          PKG_VER="${GITHUB_REF_NAME#v}"; [[ "$PKG_VER" =~ ^[0-9]+\.[0-9]+ ]] || PKG_VER="2.0.5"
           mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} release_pkgs
           cp dist/MAXI-Player ~/rpmbuild/SOURCES/
           cp flatpak/io.github.BlackTroll_0889.MAXIPlayer.svg ~/rpmbuild/SOURCES/maxi-player.svg
@@ -131,11 +131,11 @@ jobs:
       - name: Build Flatpak bundle
         run: |
           flatpak-builder --user --force-clean --repo=flatpak_repo flatpak_build flatpak/io.github.BlackTroll_0889.MAXIPlayer.yml
-          flatpak build-bundle flatpak_repo maxi-player-2.0.4-x86_64.flatpak io.github.BlackTroll_0889.MAXIPlayer
+          flatpak build-bundle flatpak_repo maxi-player-${GITHUB_REF_NAME#v}-x86_64.flatpak io.github.BlackTroll_0889.MAXIPlayer
       - uses: actions/upload-artifact@v4
         with:
           name: Flatpak-Bundle
-          path: maxi-player-2.0.4-x86_64.flatpak
+          path: maxi-player-${GITHUB_REF_NAME#v}-x86_64.flatpak
 
   publish-github-release:
     if: startsWith(github.ref, 'refs/tags/v')

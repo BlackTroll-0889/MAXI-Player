@@ -1,6 +1,6 @@
 # Maintainer: Black Troll AI <bastionsecc@proton.me>
 pkgname=maxi-player
-pkgver=1.0.0
+pkgver=2.0.5
 pkgrel=1
 pkgdesc="MAXI Player — Black Troll AI Edition (Native Linux Audio Player powered by libmpv & PyQt6)"
 arch=('any')

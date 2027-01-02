@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-VER="${GITHUB_REF_NAME#v}"; [[ "$VER" =~ ^[0-9]+\.[0-9]+ ]] || VER="2.0.4"
+VER="${GITHUB_REF_NAME#v}"; [[ "$VER" =~ ^[0-9]+\.[0-9]+ ]] || VER="2.0.5"
 set -euo pipefail
 mkdir -p release_pkgs
 BIN="dist/MAXI-Player"
