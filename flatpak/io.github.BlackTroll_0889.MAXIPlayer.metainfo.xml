@@ -4,12 +4,24 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>MAXI Player</name>
-  <summary>MAXI Player — Native Linux Audio Player with 10-band EQ</summary>
+  <summary>Native Linux audio player with 32-band studio EQ and visualizer</summary>
+  <developer id="io.github.blacktroll_0889">
+    <name>Black Troll AI</name>
+  </developer>
   <description>
-    <p>MAXI Player — Native Linux Audio Player with 10-band EQ — Black Troll AI Edition.</p>
+    <p>MAXI Player Studio Edition is a native Linux audio player powered by libmpv and PyQt6 featuring a 32-band ISO studio equalizer, auto-preamp, Sub-Bass Boost, internet radio, YouTube streaming, and 56 customizable themes.</p>
   </description>
   <launchable type="desktop-id">io.github.BlackTroll_0889.MAXIPlayer.desktop</launchable>
+  <url type="homepage">https://github.com</url>
+  <url type="bugtracker">https://github.com</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>MAXI Player Studio Edition Interface</caption>
+      <image>https://githubusercontent.com</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.0.2" date="2026-12-26"/>
+    <release version="2.0.4" date="2027-01-02"/>
   </releases>
 </component>
