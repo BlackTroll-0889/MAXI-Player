@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+VER="${GITHUB_REF_NAME#v}"; [[ "$VER" =~ ^[0-9]+\.[0-9]+ ]] || VER="2.0.4"
 set -euo pipefail
 mkdir -p release_pkgs
 BIN="dist/MAXI-Player"
@@ -16,7 +17,7 @@ chmod 755 "$DEB_DIR/usr/bin/maxi-player"
 
 cat << 'CTRL' > "$DEB_DIR/DEBIAN/control"
 Package: maxi-player
-Version: 2.0.1
+Version: $VER
 Section: sound
 Priority: optional
 Architecture: amd64
@@ -40,8 +41,8 @@ Categories=AudioVideo;Audio;Player;
 DESK
 
 if command -v dpkg-deb >/dev/null 2>&1; then
-    dpkg-deb --root-owner-group --build "$DEB_DIR" "release_pkgs/maxi-player_2.0.1_amd64.deb"
-    echo "✅ Створено: release_pkgs/maxi-player_2.0.1_amd64.deb"
+    dpkg-deb --root-owner-group --build "$DEB_DIR" "release_pkgs/maxi-player_${VER}_amd64.deb"
+    echo "✅ Створено: release_pkgs/maxi-player_${VER}_amd64.deb"
 fi
 
 TAR_DIR="build/MAXI-Player-Linux-x86_64"
@@ -51,5 +52,5 @@ cp "$BIN" "$TAR_DIR/MAXI-Player"
 cp -r core themes ui main.py radio_ukraine.m3u8 radio_world.m3u8 "$TAR_DIR/"
 [ -f install.sh ] && cp install.sh "$TAR_DIR/"
 [ -f README.md ] && cp README.md "$TAR_DIR/"
-tar -czf "release_pkgs/MAXI-Player-v1.0-Linux-x86_64.tar.gz" -C build "MAXI-Player-Linux-x86_64"
-echo "✅ Створено: release_pkgs/MAXI-Player-v1.0-Linux-x86_64.tar.gz"
+tar -czf "release_pkgs/MAXI-Player-v${VER}-Linux-x86_64.tar.gz" -C build "MAXI-Player-Linux-x86_64"
+echo "✅ Створено: release_pkgs/MAXI-Player-v${VER}-Linux-x86_64.tar.gz"
