@@ -1,0 +1,11 @@
+{
+  "name": "⭐ тема",
+  "accent": "#ff5500",
+  "text_main": "#f0f4ff",
+  "border": "#2a3548",
+  "bg_main": "#10141d",
+  "bg_panel": "rgba(11, 14, 20, 165)",
+  "btn_bg": "#1a2232",
+  "opacity": 0.7,
+  "bg_image": "backgrounds/custom_тема.jpeg"
+}

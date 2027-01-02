@@ -11,30 +11,58 @@ class CoverFetcher(QObject):
     def fetch_async(self, uri: str, title: str):
         os.makedirs(CACHE_DIR, exist_ok=True)
         clean = re.sub(r"\.[a-zA-Z0-9]{2,5}$", "", title)
-        clean = re.sub(r"[\(\[].*?[\)\]]", "", clean).strip()
-        if not clean or len(clean) < 3:
+        clean = re.sub(r"^[\d\s._-]+", "", clean)
+        clean = re.sub(r"[▶📻🎵🎶🔥⭐🇺🇦🌍]+", " ", clean)
+        clean = re.sub(r"[\(\[].*?[\)\]]", "", clean)
+        clean = re.sub(r"(?i)\b(official\s*video|official\s*audio|lyrics|hd|hq|320\s*kbps|128\s*kbps|live|radio|fm|online)\b", "", clean)
+        clean = re.sub(r"\s+", " ", clean).strip(" -–—|:")
+        if not clean or len(clean) < 2:
             return
-        cache_file = os.path.join(CACHE_DIR, f"{abs(hash(clean))}.jpg")
+        import hashlib
+        hname = hashlib.md5(clean.lower().encode("utf-8")).hexdigest()
+        cache_file = os.path.join(CACHE_DIR, f"{hname}.jpg")
         if os.path.exists(cache_file) and os.path.getsize(cache_file) > 500:
             self.cover_ready.emit(uri, cache_file)
             return
 
         def worker():
+            headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) MAXIPlayer/2.5"}
+            art_url = ""
             try:
                 q = urllib.parse.quote(clean)
-                url = f"https://itunes.apple.com/search?term={q}&media=music&limit=1"
-                req = urllib.request.Request(url, headers={"User-Agent": "MAXI Player/2.0"})
-                with urllib.request.urlopen(req, timeout=4) as r:
+                url = f"https://apple.com{q}&media=music&limit=1"
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=5) as r:
                     data = json.loads(r.read().decode("utf-8", "ignore"))
                 results = data.get("results", [])
                 if results:
-                    art_url = results[0].get("artworkUrl100", "").replace("100x100bb", "300x300bb")
-                    if art_url:
-                        urllib.request.urlretrieve(art_url, cache_file)
-                        if os.path.exists(cache_file) and os.path.getsize(cache_file) > 500:
-                            self.cover_ready.emit(uri, cache_file)
+                    art_url = results[0].get("artworkUrl100", "").replace("100x100bb", "600x600bb")
             except Exception:
                 pass
+
+            if not art_url:
+                try:
+                    q = urllib.parse.quote(clean)
+                    url2 = f"https://deezer.com{q}&limit=1"
+                    req2 = urllib.request.Request(url2, headers=headers)
+                    with urllib.request.urlopen(req2, timeout=5) as r2:
+                        d2 = json.loads(r2.read().decode("utf-8", "ignore"))
+                    res2 = d2.get("data", [])
+                    if res2:
+                        alb = res2[0].get("album") or {}
+                        art_url = alb.get("cover_big") or alb.get("cover_medium") or ""
+                except Exception:
+                    pass
+
+            if art_url:
+                try:
+                    req_img = urllib.request.Request(art_url, headers=headers)
+                    with urllib.request.urlopen(req_img, timeout=6) as resp, open(cache_file, "wb") as out_f:
+                        out_f.write(resp.read())
+                    if os.path.exists(cache_file) and os.path.getsize(cache_file) > 500:
+                        self.cover_ready.emit(uri, cache_file)
+                except Exception:
+                    pass
 
         threading.Thread(target=worker, daemon=True).start()
 

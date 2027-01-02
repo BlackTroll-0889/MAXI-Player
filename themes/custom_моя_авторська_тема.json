@@ -1,0 +1,11 @@
+{
+  "name": "⭐ Моя авторська тема",
+  "accent": "#ff0000",
+  "text_main": "#000000",
+  "border": "#ff0000",
+  "bg_main": "#10141d",
+  "bg_panel": "rgba(0, 0, 0, 63)",
+  "btn_bg": "#ff0000",
+  "opacity": 0.4,
+  "bg_image": ""
+}

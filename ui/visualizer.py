@@ -15,6 +15,7 @@ class SpectrumWidget(QWidget):
         self.active = False
         self.accent = QColor("#ff8800")
         self.on_spectrum = None
+        self.orb_backdrop = None
         self._has_real_audio = False
         self.detected_backend = "Автовизначення звуку..."
         self.setToolTip(self.detected_backend)
@@ -194,6 +195,7 @@ class SpectrumWidget(QWidget):
         mid = min(1.0, sum(self.bars[8:24]) / (16.0 * max_h)) if self.active else 0.0
         high = min(1.0, sum(self.bars[24:]) / (20.0 * max_h)) if self.active else 0.0
         w = self.window()
+        if self.orb_backdrop is not None: self.orb_backdrop.feed_bars(self.bars, max_h, self.active)
         if callable(self.on_spectrum): self.on_spectrum(bass, mid, high)
         elif w and hasattr(w, "row_dancer"):
             w.row_dancer.is_playing = self.active; w.row_dancer.feed_audio(bass, mid, high)

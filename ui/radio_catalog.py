@@ -7,10 +7,10 @@ STATIONS = [
     ("🇺🇦 Українське Радіо (Суспільне)", "http://nrcu.gov.ua"),
     ("🇺🇦 Радіо Промінь (Українська музика)", "http://nrcu.gov.ua"),
     ("🇺🇦 Радіо Культура", "http://nrcu.gov.ua"),
-    ("🎧 SomaFM — Groove Salad (Ambient / Chill)", "http://somafm.com"),
-    ("🌆 SomaFM — DEF CON Radio (Cyberpunk)", "http://somafm.com"),
-    ("🎸 SomaFM — Metal Detector (Heavy / Rock)", "http://somafm.com"),
-    ("🎹 SomaFM — Fluid (Lo-Fi / Hip-Hop)", "http://somafm.com"),
+    ("🎧 SomaFM — Groove Salad (Ambient / Chill)", "https://somafm.com"),
+    ("🌆 SomaFM — DEF CON Radio (Cyberpunk)", "https://somafm.com"),
+    ("🎸 SomaFM — Metal Detector (Heavy / Rock)", "https://somafm.com"),
+    ("🎹 SomaFM — Fluid (Lo-Fi / Hip-Hop)", "https://somafm.com"),
     ("⚡ Bassdrive — Drum & Bass Worldwide", "http://bassdrive.co"),
 ]
 

@@ -14,6 +14,7 @@ from PyQt6.QtGui import QPalette, QColor, QIcon, QKeySequence, QShortcut, QColor
 from core.engine import MpvCore
 from core.mpris import MediaBridge
 from ui.visualizer import SpectrumWidget
+from ui.studio_orb import StudioOrbBackdrop, StudioOrbDialog
 from ui.marquee import MarqueeLabel
 from ui.converter import AudioConverterDialog
 from ui.extras import extract_cover, export_m3u, import_m3u
@@ -335,9 +336,14 @@ class MaxiPlayerShell(QWidget):
         self.btn_rep.setChecked(True)
         self.btn_rep.clicked.connect(self.cycle_repeat)
         self.btn_ab = QPushButton("A-B"); self.btn_ab.clicked.connect(self.toggle_ab)
+        self.btn_orb = QPushButton("🔮 Візуал"); self.btn_orb.setCheckable(True)
+        self.btn_orb.setToolTip("Увімкнути/вимкнути фонову 32-зонну сферу під списком (Правий клік — вибір сцени)")
+        self.btn_orb.toggled.connect(lambda st: self.orb_backdrop.set_enabled(st))
+        self.btn_orb.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.btn_orb.customContextMenuRequested.connect(lambda _: StudioOrbDialog(self.orb_backdrop, self).exec())
         self.btn_rec = QPushButton("● REC"); self.btn_rec.setCheckable(True); self.btn_rec.setToolTip("Записати потік/радіо у файл"); self.btn_rec.toggled.connect(self.toggle_rec); ctrl.addWidget(self.btn_rec)
         
-        ctrl.addWidget(self.btn_shuf); ctrl.addWidget(self.btn_rep); ctrl.addWidget(self.btn_ab)
+        ctrl.addWidget(self.btn_shuf); ctrl.addWidget(self.btn_rep); ctrl.addWidget(self.btn_ab); ctrl.addWidget(self.btn_orb)
         self.vol = QSlider(Qt.Orientation.Horizontal); self.vol.setRange(0, 100); self.vol.setValue(80); self.vol.setFixedWidth(65)
         self.vol.valueChanged.connect(lambda v: self.core.set("volume", v)); ctrl.addWidget(self.vol)
         self.btn_shuf.setToolTip("Випадковий порядок відтворення (Shuffle)")
@@ -360,6 +366,8 @@ class MaxiPlayerShell(QWidget):
         self.pl_view.viewport().installEventFilter(self)
         root.addWidget(self.pl_view)
         self.row_dancer = PlaylistRowDancer(self.pl_view); self.row_dancer.enabled = self._load_pulse_state(); self.spec.dancer = self.row_dancer
+        self.orb_backdrop = StudioOrbBackdrop(self.pl_view)
+        self.spec.orb_backdrop = self.orb_backdrop
         self.installEventFilter(self)
         self.pl_handle = PlaylistHandle(self.pl_view, self)
         root.addWidget(self.pl_handle)
@@ -463,6 +471,7 @@ class MaxiPlayerShell(QWidget):
         m.addAction("💾 Зберегти плейлист (.m3u8)...", self.save_m3u)
         m.addAction("📂 Відкрити плейлист (.m3u8)...", self.load_m3u)
         m.addAction("🎛️ Студійний еквалайзер (32 смуги)...", self.open_studio_eq)
+        m.addAction("🔮 Студійна візуалізація (Сфера)...", lambda: StudioOrbDialog(self.orb_backdrop, self).exec())
         m.addAction("🎨 Теми / Скіни...", self.open_theme_gallery)
         m.addAction("🌐 Мова / Language...", self.open_lang_gallery)
         act_pulse = m.addAction("✨ Пульсуюча рамка")
@@ -740,7 +749,7 @@ class MaxiPlayerShell(QWidget):
             self.user_stopped = False; self.core.cmd(f'loadfile "{p}" replace'); self.core.set("pause", "no")
             if "start" in items[idx]: QTimer.singleShot(250, lambda st=items[idx]["start"]: self.core.set("time-pos", st))
             subprocess.Popen(["notify-send", "-a", "MAXI Player", "▶ Зараз грає", items[idx]["title"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            self.lbl_track.setText(items[idx]["title"]); self.tray.setToolTip(f"MAXI Player: {items[idx]['title']}"); self.lbl_cover.setPixmap(extract_cover(items[idx]["uri"], self.accent)); self.cover_fetcher.fetch_async(items[idx]["uri"], items[idx]["title"]); self.lbl_cover.setVisible(True); (self._cover_timer.start(3500) if hasattr(self, "_cover_timer") else None); self.spec.set_active(True); self.refresh_list(); self.row_dancer.on_track_started(idx, items[idx].get("title", ""), items[idx].get("uri", ""))
+            self.lbl_track.setText(items[idx]["title"]); self.tray.setToolTip(f"MAXI Player: {items[idx]['title']}"); cov0 = extract_cover(items[idx]["uri"], self.accent); self.lbl_cover.setPixmap(cov0.scaled(44, 44, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)); (self.orb_backdrop.set_cover_pixmap(cov0) if hasattr(self, "orb_backdrop") else None); self.cover_fetcher.fetch_async(items[idx]["uri"], items[idx]["title"]); self.lbl_cover.setVisible(True); (self._cover_timer.start(3500) if hasattr(self, "_cover_timer") else None); self.spec.set_active(True); self.refresh_list(); self.row_dancer.on_track_started(idx, items[idx].get("title", ""), items[idx].get("uri", ""))
 
     def toggle_p(self):
         if self.cur_idx < 0 and self.playlists.get(self.cur_tab):
@@ -875,6 +884,7 @@ class MaxiPlayerShell(QWidget):
             px = QPixmap(img_path)
             if not px.isNull():
                 self.lbl_cover.setPixmap(px.scaled(44, 44, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+                if hasattr(self, "orb_backdrop"): self.orb_backdrop.set_cover_pixmap(px)
                 self.lbl_cover.setVisible(True)
                 if hasattr(self, "_cover_timer"): self._cover_timer.start(4500)
 
@@ -1112,15 +1122,38 @@ class MaxiPlayerShell(QWidget):
         rate = self.core.get("audio-params/samplerate") or "--"
         br = self.core.get("audio-bitrate")
         kbps = f"{int(float(br))//1000} kbps" if br else "-- kbps"
+        spd = self.dsp_state.get("speed", 100) if hasattr(self, "dsp_state") else 100
+        bal = self.dsp_state.get("bal", 0) if hasattr(self, "dsp_state") else 0
+
+        if self.cur_idx >= 0 and self.cur_tab in self.playlists and self.cur_idx < len(self.playlists[self.cur_tab]):
+            cur_item = self.playlists[self.cur_tab][self.cur_idx]
+            uri = cur_item.get("uri", "")
+            base_title = cur_item.get("title", "")
+            is_stream = uri.startswith(("http://", "https://"))
+            m_title = self.core.get("media-title")
+            if isinstance(m_title, str):
+                m_title = m_title.strip()
+                if m_title and not m_title.startswith(("http://", "https://")) and m_title != base_title:
+                    disp = f"📻 {base_title}  •  🎵 {m_title}" if is_stream else m_title
+                    if self.lbl_track.text() != disp:
+                        self.lbl_track.setText(disp)
+                        self.tray.setToolTip(f"MAXI Player: {disp}")
+                    if getattr(self, "_last_stream_meta", None) != m_title:
+                        self._last_stream_meta = m_title
+                        if hasattr(self, "cover_fetcher"):
+                            self.cover_fetcher.fetch_async(uri, m_title)
+
         if pos and dur:
             fpos = float(pos)
             if self.ab_a is not None and self.ab_b is not None and fpos >= self.ab_b: self.core.set("time-pos", self.ab_a)
             p, d = int(fpos), int(float(dur))
             self.lbl_time.setText(f"{p//60:02d}:{p%60:02d} / {d//60:02d}:{d%60:02d}")
-            spd = self.dsp_state.get("speed", 100) if hasattr(self, "dsp_state") else 100
-            bal = self.dsp_state.get("bal", 0) if hasattr(self, "dsp_state") else 0
             self.lbl_info.setText(f"{codec} | {kbps} | {rate} Hz | Темп: {spd}% | Баланс: {bal}%")
             if not self.seek.isSliderDown(): self.seek.setRange(0, max(1, d)); self.seek.setValue(p)
+        elif pos and not dur:
+            p = int(float(pos))
+            self.lbl_time.setText(f"LIVE {p//60:02d}:{p%60:02d}")
+            self.lbl_info.setText(f"STREAM | {codec} | {kbps} | {rate} Hz | Баланс: {bal}%")
         elif self.core.get("idle-active") in (True, "yes") and self.cur_idx >= 0 and not self.user_stopped:
             self.play_idx(self.cur_idx) if self.rep_mode == 2 else self.next_t()
 

@@ -126,7 +126,7 @@ class MpvCore(QObject):
         flt = []
         for f, g in zip(freqs, bands):
             if abs(g) > 0.1:
-                flt.append(f"equalizer=f={f}:t=q:w=1.4:g={g:.1f}")
+                flt.append(f"equalizer=f={f}:t=q:w=2.6:g={g:.1f}")
         if bass > 0:
             flt.append(f"bass=g={bass * 0.12:.1f}:f=90")
         if low != 0:
@@ -144,7 +144,10 @@ class MpvCore(QObject):
             r_g = min(1.0, 1.0 + bal)
             flt.append(f"pan=stereo|c0={l_g:.2f}*c0|c1={r_g:.2f}*c1")
         if norm:
-            flt.append("dynaudnorm=f=150:g=15")
+            pass
+        if flt:
+            import re as _re
+            flt.append("alimiter=level_in=1:level_out=0.96:limit=0.95:attack=5:release=50:level=disabled")
         self.set("af", ",".join(flt) if flt else "")
 
     def start_record(self, uri, out_path):
