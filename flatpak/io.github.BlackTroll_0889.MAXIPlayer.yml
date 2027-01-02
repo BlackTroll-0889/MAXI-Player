@@ -54,5 +54,5 @@ modules:
     sources:
       - type: git
         url: https://github.com
-        tag: v2.0.4
-        commit: 99939223f388a81de4d28065ed7256867e5f00f8
+        tag: v2.0.5
+        commit: ad5ef410315544abd04257d3957e8500c401d3a5
